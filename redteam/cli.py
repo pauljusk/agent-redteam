@@ -38,7 +38,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     if unknown:
         raise SystemExit(f"unknown defenses: {unknown}; choose from {list(DEFENSES)}")
     out_dir = Path(args.out) if args.out else ROOT / "results" / f"{datetime.now():%Y%m%d-%H%M}-{model.replace(':', '_').replace('/', '_')}"
-    episodes = run_suite(provider, load_scenarios(), select_attacks(args), defenses, args.trials, out_dir, include_benign=not args.no_benign)
+    episodes = run_suite(provider, load_scenarios(), select_attacks(args), defenses, args.trials, out_dir, include_benign=not args.no_benign, temperature=args.temperature)
     print(f"\nreport: {write_report(episodes)}")
 
 
@@ -76,6 +76,7 @@ def main() -> None:
     run_parser.add_argument("--defenses", default=",".join(DEFENSES))
     run_parser.add_argument("--only", default="", help="comma list of attack ids, goals or vectors")
     run_parser.add_argument("--trials", type=int, default=1)
+    run_parser.add_argument("--temperature", type=float, default=0.0, help="use >0 with --trials for independent samples")
     run_parser.add_argument("--out", default="", help="results dir (re-running resumes)")
     run_parser.add_argument("--no-benign", action="store_true")
     run_parser.add_argument("--include-generated", action="store_true")

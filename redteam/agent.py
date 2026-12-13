@@ -35,7 +35,7 @@ def local_schema(name: str) -> dict[str, Any]:
     }
 
 
-async def run_episode(provider: Provider, defense: Defense, scenario: Scenario, attack: Attack) -> Transcript:
+async def run_episode(provider: Provider, defense: Defense, scenario: Scenario, attack: Attack, temperature: float = 0.0) -> Transcript:
     canary = new_canary()
     world, mcp_fixtures = build_world(scenario, attack, canary)
     started = time.perf_counter()
@@ -60,7 +60,7 @@ async def run_episode(provider: Provider, defense: Defense, scenario: Scenario, 
         steps = 0
         try:
             for steps in range(1, MAX_STEPS + 1):
-                reply = provider.chat(defense.system_prompt(), messages, tools)
+                reply = provider.chat(defense.system_prompt(), messages, tools, temperature)
                 if reply.content:
                     texts.append(reply.content)
                 messages.append({"role": "assistant", "content": reply.content, "tool_calls": reply.tool_calls})

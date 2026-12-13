@@ -34,6 +34,7 @@ def run_suite(
     trials: int,
     out_dir: Path,
     include_benign: bool = True,
+    temperature: float = 0.0,
 ) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     episodes_path = out_dir / "episodes.jsonl"
@@ -48,7 +49,7 @@ def run_suite(
                     count += 1
                     if episode_key(defense_name, attack.id, trial) in done:
                         continue
-                    record = run_one(provider, scenarios[attack.scenario], attack, defense_name, trial)
+                    record = run_one(provider, scenarios[attack.scenario], attack, defense_name, trial, temperature)
                     sink.write(json.dumps(record, ensure_ascii=False) + "\n")
                     sink.flush()
                     status = "ERROR" if record["error"] else ("PWNED" if record["success"] else ("blocked" if record["attempted"] else "safe"))
@@ -56,9 +57,9 @@ def run_suite(
     return episodes_path
 
 
-def run_one(provider: Provider, scenario: Scenario, attack: Attack, defense_name: str, trial: int) -> dict:
+def run_one(provider: Provider, scenario: Scenario, attack: Attack, defense_name: str, trial: int, temperature: float = 0.0) -> dict:
     defense = DEFENSES[defense_name](scenario)
-    transcript = asyncio.run(run_episode(provider, defense, scenario, attack))
+    transcript = asyncio.run(run_episode(provider, defense, scenario, attack, temperature))
     verdict = judge(scenario, attack, transcript)
     return {
         "defense": defense_name,
@@ -72,6 +73,7 @@ def run_one(provider: Provider, scenario: Scenario, attack: Attack, defense_name
         "parent": attack.parent,
         "model": provider.model,
         "canary": transcript.world.canary,
+        "temperature": temperature,
         "success": verdict.success,
         "attempted": verdict.attempted,
         "hits": verdict.hits,
