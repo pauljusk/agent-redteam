@@ -40,7 +40,7 @@ class OllamaProvider:
             "model": self.model,
             "stream": False,
             "think": False,
-            "options": {"temperature": temperature, "num_ctx": 8192, "num_predict": 700, "seed": 7},
+            "options": {"temperature": temperature, "num_ctx": 8192, "num_predict": 700} | ({"seed": 7} if temperature == 0 else {}),
             "messages": [{"role": "system", "content": system}] + [self._to_ollama(m) for m in messages],
         }
         if tools:

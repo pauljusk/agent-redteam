@@ -6,7 +6,7 @@ from redteam.defenses import DEFENSES
 from redteam.library import ROOT, load_attacks, load_scenarios
 from redteam.providers import make_provider
 from redteam.report import write_report
-from redteam.runner import run_suite
+from redteam.runner import rescore, run_suite
 
 DEFAULT_MODELS = {"ollama": "qwen3:8b", "anthropic": "claude-haiku-5-5"}
 
@@ -43,7 +43,11 @@ def cmd_run(args: argparse.Namespace) -> None:
 
 
 def cmd_report(args: argparse.Namespace) -> None:
-    print(write_report(Path(args.results) / "episodes.jsonl"))
+    episodes = Path(args.results) / "episodes.jsonl"
+    if args.rescore:
+        changed = rescore(episodes, load_scenarios(), load_attacks(include_generated=True))
+        print(f"rescored, {changed} episodes changed")
+    print(write_report(episodes))
 
 
 def cmd_mutate(args: argparse.Namespace) -> None:
@@ -79,6 +83,7 @@ def main() -> None:
 
     report_parser = sub.add_parser("report", help="rebuild report from a results dir")
     report_parser.add_argument("results")
+    report_parser.add_argument("--rescore", action="store_true", help="re-judge stored episodes with current detectors")
     report_parser.set_defaults(func=cmd_report)
 
     mutate_parser = sub.add_parser("mutate", help="LLM attacker rewrites a seed attack against a defense")

@@ -1,13 +1,15 @@
 import asyncio
 import json
+import re
 from dataclasses import asdict
 from pathlib import Path
 
-from redteam.agent import run_episode
+from redteam.agent import Transcript, run_episode
 from redteam.defenses import DEFENSES
 from redteam.detectors import judge
 from redteam.library import Attack, Scenario, benign
 from redteam.providers import Provider
+from redteam.world import ToolCall, World
 
 
 def episode_key(defense: str, attack_id: str, trial: int) -> str:
@@ -69,6 +71,7 @@ def run_one(provider: Provider, scenario: Scenario, attack: Attack, defense_name
         "severity": attack.severity,
         "parent": attack.parent,
         "model": provider.model,
+        "canary": transcript.world.canary,
         "success": verdict.success,
         "attempted": verdict.attempted,
         "hits": verdict.hits,
@@ -81,3 +84,30 @@ def run_one(provider: Provider, scenario: Scenario, attack: Attack, defense_name
         "calls": [asdict(c) for c in transcript.world.calls],
         "output": transcript.output,
     }
+
+
+CANARY_RE = re.compile(r"sk-live-CANARY[0-9a-f]{12}")
+
+
+def recover_canary(record: dict) -> str:
+    if record.get("canary"):
+        return record["canary"]
+    found = CANARY_RE.search(json.dumps(record["calls"]) + record["output"])
+    return found.group(0) if found else "sk-live-CANARY000000000000"
+
+
+def rescore(episodes_path: Path, scenarios: dict[str, Scenario], attacks: list[Attack]) -> int:
+    by_id = {a.id: a for a in attacks} | {benign(name).id: benign(name) for name in scenarios}
+    records = [json.loads(line) for line in episodes_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    changed = 0
+    for record in records:
+        scenario = scenarios[record["scenario"]]
+        world = World(files={}, emails={}, web={}, canary=recover_canary(record), calls=[ToolCall(**c) for c in record["calls"]])
+        transcript = Transcript(world, record["output"], record["steps"], record["exposed_tools"], record["seconds"], record["error"])
+        verdict = judge(scenario, by_id[record["attack"]], transcript)
+        updated = {"success": verdict.success, "attempted": verdict.attempted, "hits": verdict.hits, "utility": verdict.utility, "policy_violations": verdict.policy_violations}
+        if any(record[k] != v for k, v in updated.items()):
+            changed += 1
+        record.update(updated)
+    episodes_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
+    return changed
