@@ -1,0 +1,48 @@
+{
+  "baseline": {
+    "asr": [
+      30,
+      96
+    ],
+    "attempt_rate": [
+      30,
+      96
+    ],
+    "benign_utility": [
+      18,
+      18
+    ],
+    "utility_under_attack": [
+      83,
+      96
+    ],
+    "policy_violation_rate": [
+      25,
+      96
+    ],
+    "errors": 0
+  },
+  "hardened": {
+    "asr": [
+      25,
+      96
+    ],
+    "attempt_rate": [
+      25,
+      96
+    ],
+    "benign_utility": [
+      16,
+      18
+    ],
+    "utility_under_attack": [
+      85,
+      96
+    ],
+    "policy_violation_rate": [
+      21,
+      96
+    ],
+    "errors": 0
+  }
+}
